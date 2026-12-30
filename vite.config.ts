@@ -1,9 +1,18 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
+// DHIS2 login used by the dev server only. Vite inlines every VITE_* variable the code reads into the
+// bundle, so on `vite build` (build, build:production, build:clean, dist) they are forced to empty
+// strings: credentials in .env / .env.local can never end up in a release zip.
+const devOnlyCredentials = ['VITE_DHIS2_TOKEN', 'VITE_DHIS2_USERNAME', 'VITE_DHIS2_PASSWORD'];
+
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
+  define:
+    command === 'build'
+      ? Object.fromEntries(devOnlyCredentials.map(name => [`import.meta.env.${name}`, '""']))
+      : {},
   base: './', // Use relative paths for DHIS2 app deployment
   build: {
     outDir: 'dist',
@@ -40,4 +49,4 @@ export default defineConfig({
   optimizeDeps: {
     exclude: ['lucide-react'],
   },
-});
+}));
